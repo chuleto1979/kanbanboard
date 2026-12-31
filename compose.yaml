@@ -5,8 +5,12 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+    environment:
+      DATABASE_PATH: /app/data/pm.sqlite3
     ports:
       - "8000:8000"
+    volumes:
+      - ./data:/app/data
     healthcheck:
       test:
         - CMD

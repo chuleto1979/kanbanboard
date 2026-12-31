@@ -1,0 +1,225 @@
+{
+  "proposal_version": 1,
+  "status": "approved",
+  "database": {
+    "engine": "SQLite",
+    "file": "data/pm.sqlite3",
+    "id_type": "TEXT",
+    "timestamp_format": "UTC ISO 8601 text"
+  },
+  "tables": [
+    {
+      "name": "users",
+      "purpose": "Application users; credentials remain outside the database for the hardcoded MVP login.",
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "nullable": false,
+          "primary_key": true
+        },
+        {
+          "name": "username",
+          "type": "TEXT",
+          "nullable": false,
+          "unique": true
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "nullable": false
+        }
+      ]
+    },
+    {
+      "name": "boards",
+      "purpose": "One Kanban board per user.",
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "nullable": false,
+          "primary_key": true
+        },
+        {
+          "name": "user_id",
+          "type": "TEXT",
+          "nullable": false,
+          "unique": true,
+          "references": {
+            "table": "users",
+            "column": "id",
+            "on_delete": "CASCADE"
+          }
+        },
+        {
+          "name": "title",
+          "type": "TEXT",
+          "nullable": false,
+          "default": "Kanban Studio"
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "nullable": false
+        },
+        {
+          "name": "updated_at",
+          "type": "TEXT",
+          "nullable": false
+        }
+      ]
+    },
+    {
+      "name": "board_columns",
+      "purpose": "Ordered board columns; the MVP seeds five columns and permits renaming, but not adding or deleting columns.",
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "nullable": false,
+          "primary_key": true
+        },
+        {
+          "name": "board_id",
+          "type": "TEXT",
+          "nullable": false,
+          "references": {
+            "table": "boards",
+            "column": "id",
+            "on_delete": "CASCADE"
+          }
+        },
+        {
+          "name": "title",
+          "type": "TEXT",
+          "nullable": false
+        },
+        {
+          "name": "position",
+          "type": "INTEGER",
+          "nullable": false,
+          "check": "position >= 0"
+        }
+      ],
+      "unique_constraints": [
+        ["board_id", "position"]
+      ]
+    },
+    {
+      "name": "cards",
+      "purpose": "Cards belong to one column and are ordered within that column.",
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "nullable": false,
+          "primary_key": true
+        },
+        {
+          "name": "column_id",
+          "type": "TEXT",
+          "nullable": false,
+          "references": {
+            "table": "board_columns",
+            "column": "id",
+            "on_delete": "CASCADE"
+          }
+        },
+        {
+          "name": "title",
+          "type": "TEXT",
+          "nullable": false
+        },
+        {
+          "name": "details",
+          "type": "TEXT",
+          "nullable": false
+        },
+        {
+          "name": "position",
+          "type": "INTEGER",
+          "nullable": false,
+          "check": "position >= 0"
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "nullable": false
+        },
+        {
+          "name": "updated_at",
+          "type": "TEXT",
+          "nullable": false
+        }
+      ],
+      "unique_constraints": [
+        ["column_id", "position"]
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "from": "users.id",
+      "to": "boards.user_id",
+      "cardinality": "one-to-zero-or-one"
+    },
+    {
+      "from": "boards.id",
+      "to": "board_columns.board_id",
+      "cardinality": "one-to-many"
+    },
+    {
+      "from": "board_columns.id",
+      "to": "cards.column_id",
+      "cardinality": "one-to-many"
+    }
+  ],
+  "mvp_seed": {
+    "user": {
+      "id": "user",
+      "username": "user"
+    },
+    "board": {
+      "id": "board-user",
+      "user_id": "user",
+      "title": "Kanban Studio"
+    },
+    "columns": [
+      {
+        "id": "col-backlog",
+        "title": "Backlog",
+        "position": 0
+      },
+      {
+        "id": "col-discovery",
+        "title": "Discovery",
+        "position": 1
+      },
+      {
+        "id": "col-progress",
+        "title": "In Progress",
+        "position": 2
+      },
+      {
+        "id": "col-review",
+        "title": "Review",
+        "position": 3
+      },
+      {
+        "id": "col-done",
+        "title": "Done",
+        "position": 4
+      }
+    ],
+    "cards_source": "../frontend/src/lib/kanban.ts#initialData",
+    "password_storage": "No password is stored; the MVP credentials are checked by the backend."
+  },
+  "sqlite": {
+    "foreign_keys": "Enable PRAGMA foreign_keys = ON for every database connection.",
+    "initialization": "Create tables if absent and seed the MVP user, board, columns, and sample cards once, in a transaction.",
+    "board_update": "Read and write a full board in a transaction so related card and ordering changes are atomic.",
+    "fixed_columns": "Enforced by the MVP API; the schema stores ordered columns without hard-coding their names.",
+    "persistence": "Bind-mount the repository data/ directory to /app/data in Compose and ignore the local database files in Git."
+  }
+}

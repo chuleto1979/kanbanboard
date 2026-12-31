@@ -76,29 +76,33 @@
 
 ## Part 5: Database model proposal and approval
 
-- [ ] Propose a JSON schema for users, a user's single board, columns, cards, and ordering/relationships needed to reconstruct the board.
-- [ ] Save the schema as JSON under `docs/` and document the SQLite persistence approach, initialization behavior, and relevant constraints.
-- [ ] Confirm the proposal supports multiple users in the data model while limiting the MVP to one board per user.
-- [ ] Obtain user sign-off on the schema and documented database approach before implementing persistence.
+- [x] Propose a JSON schema for users, a user's single board, columns, cards, and ordering/relationships needed to reconstruct the board.
+- [x] Save the schema as JSON under `docs/` and document the SQLite persistence approach, initialization behavior, and relevant constraints.
+- [x] Confirm the proposal supports multiple users in the data model while limiting the MVP to one board per user.
+- [x] Obtain user sign-off on the schema and documented database approach before implementing persistence.
 
-**Tests:** Validate the JSON schema file parses and that its examples, if any, satisfy the schema.
+**Tests:**
+- [x] Validate the JSON schema proposal parses as JSON and matches the documented relational model.
 
-**Success criteria:** The schema and database approach are documented, internally consistent with the MVP, and approved before Part 6.
+**Success criteria:**
+- [x] The schema and database approach are documented and internally consistent with the MVP.
+- [x] The user approves the proposal before Part 6 begins.
 
 ## Part 6: Persistent backend API
 
-- [ ] Implement SQLite initialization so a missing database is created with the required schema.
-- [ ] Add backend models and routes to read and update the signed-in user's board.
-- [ ] Enforce the one-board-per-user constraint and keep board, column, card, and ordering data consistent when saving updates.
-- [ ] Return clear, appropriate API errors for invalid input, missing data, and database failures; do not silently report failed writes as successful.
-- [ ] Keep the API contract documented for frontend integration.
+- [x] Implement SQLite initialization so a missing database is created with the required schema.
+- [x] Add backend models and routes to read and update the signed-in user's board.
+- [x] Enforce the one-board-per-user constraint and keep board, column, card, and ordering data consistent when saving updates.
+- [x] Return clear, appropriate API errors for invalid input, missing data, and database failures; do not silently report failed writes as successful.
+- [x] Keep the API contract documented for frontend integration.
 
 **Tests:**
-- Unit-test database initialization against a new temporary database and verify the schema.
-- Test successful board reads and updates, isolation between users, and the one-board-per-user constraint.
-- Test invalid payloads, relevant missing-resource cases, and persistence across separate database connections or app lifecycles.
+- [x] Unit-test database initialization against a new temporary database and verify the schema.
+- [x] Test successful board reads and updates, isolation between users, and the one-board-per-user constraint.
+- [x] Test invalid payloads, relevant missing-resource cases, and persistence across separate database connections or app lifecycles.
 
-**Success criteria:** The backend creates its database when absent and reliably reads/writes each user's board without cross-user leakage or loss of board structure.
+**Success criteria:**
+- [x] The backend creates its database when absent and reliably reads/writes each user's board without cross-user leakage or loss of board structure.
 
 ## Part 7: Connect the frontend to the backend
 

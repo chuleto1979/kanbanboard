@@ -23,6 +23,7 @@ Run commands from `frontend/`:
 - `npm run build`: create the production build.
 - `npm run lint`: run ESLint.
 - `npm run test:unit`: run Vitest tests.
+- `npm run test:unit:coverage`: run Vitest with V8 coverage for `src/` and an 80% line threshold.
 - `npm run test:e2e`: run Playwright browser tests.
 - `npm run test:all`: run unit and browser tests.
 

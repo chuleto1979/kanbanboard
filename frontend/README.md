@@ -14,6 +14,7 @@ The development server runs only the frontend; sign-in requires the FastAPI back
 
 ```bash
 npm run test:unit
+npm run test:unit:coverage
 npm run test:e2e
 ```
 

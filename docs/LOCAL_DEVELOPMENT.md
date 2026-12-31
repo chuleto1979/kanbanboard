@@ -13,7 +13,7 @@ Run the matching start script from the project root:
 - Linux: `./scripts/start-linux.sh`
 - Windows: `scripts\start-windows.bat`
 
-The app is available at `http://localhost:8000`; its API health route is `http://localhost:8000/api/health`.
+The app is available at `http://localhost:8000`; its API health route is `http://localhost:8000/api/health`. SQLite data is stored in `data/pm.sqlite3` and survives container rebuilds and restarts.
 Sign-in sessions are held in memory for this MVP and are cleared when the app container restarts.
 
 Stop only this app's container with the matching `stop-macos.sh`, `stop-linux.sh`, or `stop-windows.bat` script. The scripts use the repository's Compose file, so they can also be run from another working directory.
@@ -26,6 +26,12 @@ Backend unit tests can be run from the repository root with:
 
 ```bash
 docker run --rm --entrypoint uv -v "$PWD/backend:/app" -w /app ghcr.io/astral-sh/uv:python3.13-bookworm-slim run --frozen --group dev pytest
+```
+
+Measure backend coverage from the repository root with:
+
+```bash
+docker run --rm --entrypoint sh -v "$PWD/backend:/app" -w /app ghcr.io/astral-sh/uv:python3.13-bookworm-slim -c 'uv run --frozen --group dev coverage run --branch --source=app -m pytest && uv run --frozen --group dev coverage report --fail-under=80'
 ```
 
 ## Platform validation
