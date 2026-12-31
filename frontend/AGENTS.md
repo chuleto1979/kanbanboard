@@ -2,7 +2,7 @@
 
 ## Current app
 
-The frontend is a Next.js App Router application written in TypeScript with strict type checking. `AuthGate` checks the FastAPI session and only reveals the board after sign-in. `KanbanBoard` loads the signed-in user's board from the same-origin `/api/board` endpoint and persists changes through `PUT /api/board`. It waits for a successful save before reflecting changes, shows loading and error feedback, and leaves the last saved board intact on failure. `AIChatSidebar` sends the current question and recent conversation to the authenticated `/api/ai/chat` endpoint. It shows pending and error states, and applies the returned canonical board only after the backend reports a persisted update.
+The frontend is a Next.js App Router application written in TypeScript with strict type checking. `AuthGate` checks the FastAPI session and only reveals the board after sign-in. `KanbanBoard` loads the signed-in user's board from the same-origin `/api/board` endpoint and persists changes through `PUT /api/board`. It waits for a successful save before reflecting changes, shows loading and error feedback, and leaves the last saved board intact on failure. The top-right AI button opens a floating chat panel. `AIChatSidebar` sends the current question and recent conversation to the authenticated `/api/ai/chat` endpoint. It shows pending and error states, and applies the returned canonical board only after the backend reports a persisted update.
 
 The board supports five fixed columns, renaming on blur or Enter, drag-and-drop card movement, and adding/removing cards. While a save is in progress, board controls are disabled. The board and cards use the project's accent colors and CSS variables defined in `src/app/globals.css`.
 
@@ -10,7 +10,7 @@ The board supports five fixed columns, renaming on blur or Enter, drag-and-drop 
 
 - `src/app/`: App Router entry page, root layout, and global styles.
 - `src/components/`: Kanban board, columns, cards, drag preview, and new-card form.
-- `src/components/AIChatSidebar.tsx`: chat history, message entry, pending/error feedback, and AI board updates.
+- `src/components/AIChatSidebar.tsx`: popup chat history, message entry, pending/error feedback, and AI board updates.
 - `src/lib/kanban.ts`: board/card/column types, test fixture data, card movement, and ID creation.
 - `src/lib/board-api.ts`: same-origin board loading and saving with user-facing API errors.
 - `src/lib/ai-chat-api.ts`: same-origin AI chat requests and user-facing API errors.

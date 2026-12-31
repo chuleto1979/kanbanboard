@@ -155,9 +155,9 @@
 
 **Success criteria:** The backend consistently returns a validated structured response, persists only valid optional board updates, and handles provider/model errors without corrupting board state. **Met:** 36 backend tests pass, including mocked prompt/provider behavior, persisted updates, and invalid-update rollback. Backend line coverage is 95%; no live provider call is part of the test suite.
 
-## Part 10: AI chat sidebar and end-to-end MVP
+## Part 10: AI chat popup and end-to-end MVP
 
-- [x] Add a sidebar chat interface to the board with message history, input, and clear pending/error states.
+- [x] Add a top-right AI chat popup with message history, input, and clear pending/error states.
 - [x] Connect chat requests to the structured AI backend flow and display the assistant's response.
 - [x] Refresh or update the visible board when the backend reports an accepted board change.
 - [x] Ensure sign-in, board persistence, and chat work together in the Docker-hosted app.
@@ -169,4 +169,4 @@
 - [x] Run the frontend unit and browser tests, backend unit/integration tests, lint/type checks, and production/container smoke tests.
 - [x] Review final frontend and backend unit coverage against the 80% target; report any necessary-test coverage shortfall and untested areas.
 
-**Success criteria:** The app runs locally in Docker; a user can sign in, use and persist their Kanban board, chat with the configured AI, and see accepted AI changes appear without a manual page refresh. Tests pass, and coverage is reported honestly without adding filler tests. **Met for the tested application flow:** 26 frontend unit tests, 7 Docker browser tests, and 36 backend tests pass; frontend line coverage is 86.85% and backend line coverage is 95%. The Playwright chat test stubs the AI response; live OpenRouter connectivity was not exercised.
+**Success criteria:** The app runs locally in Docker; a user can sign in, use and persist their Kanban board, chat with the configured AI, and see accepted AI changes appear without a manual page refresh. Tests pass, and coverage is reported honestly without adding filler tests. **Met for the tested application flow:** 27 frontend unit tests, 7 Docker browser tests, and 36 backend tests pass; frontend line coverage is 87.33% and backend line coverage is 95%. The Playwright chat test stubs the AI response; live OpenRouter connectivity was not exercised.

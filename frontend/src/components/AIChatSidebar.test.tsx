@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AIChatSidebar } from "@/components/AIChatSidebar";
@@ -25,15 +25,15 @@ describe("AIChatSidebar", () => {
     vi.stubGlobal("fetch", fetchMock);
     const onBoardUpdate = vi.fn();
     const onPendingChange = vi.fn();
+    const props = {
+      disabled: false,
+      onBoardUpdate,
+      onClose: vi.fn(),
+      onPendingChange,
+    };
     const user = userEvent.setup();
 
-    render(
-      <AIChatSidebar
-        disabled={false}
-        onBoardUpdate={onBoardUpdate}
-        onPendingChange={onPendingChange}
-      />
-    );
+    const { rerender } = render(<AIChatSidebar {...props} isOpen />);
     const messageInput = screen.getByLabelText("Message");
     await user.type(messageInput, "Summarize the board");
     await user.click(screen.getByRole("button", { name: "Send" }));
@@ -56,6 +56,14 @@ describe("AIChatSidebar", () => {
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
     expect(onPendingChange).toHaveBeenLastCalledWith(false);
     expect(onBoardUpdate).not.toHaveBeenCalled();
+
+    rerender(<AIChatSidebar {...props} isOpen={false} />);
+    expect(screen.getByRole("dialog", { hidden: true })).toHaveAttribute(
+      "aria-hidden",
+      "true"
+    );
+    rerender(<AIChatSidebar {...props} isOpen />);
+    expect(screen.getByText("There are five columns.")).toBeVisible();
 
     await user.type(messageInput, "Move a card");
     await user.click(screen.getByRole("button", { name: "Send" }));
@@ -84,7 +92,9 @@ describe("AIChatSidebar", () => {
     render(
       <AIChatSidebar
         disabled={false}
+        isOpen
         onBoardUpdate={vi.fn()}
+        onClose={vi.fn()}
         onPendingChange={vi.fn()}
       />
     );
@@ -102,5 +112,23 @@ describe("AIChatSidebar", () => {
     expect(await screen.findByText("Here is the summary.")).toBeVisible();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(messageInput).toHaveValue("");
+  });
+
+  it("requests close when Escape is pressed", () => {
+    const onClose = vi.fn();
+
+    render(
+      <AIChatSidebar
+        disabled={false}
+        isOpen
+        onBoardUpdate={vi.fn()}
+        onClose={onClose}
+        onPendingChange={vi.fn()}
+      />
+    );
+
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+
+    expect(onClose).toHaveBeenCalledOnce();
   });
 });

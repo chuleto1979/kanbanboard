@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   AIChatApiError,
   sendChatMessage,
@@ -10,7 +10,9 @@ import type { BoardData } from "@/lib/kanban";
 
 type AIChatSidebarProps = {
   disabled: boolean;
+  isOpen: boolean;
   onBoardUpdate: (board: BoardData) => void;
+  onClose: () => void;
   onPendingChange: (isPending: boolean) => void;
 };
 
@@ -18,7 +20,9 @@ const MAX_HISTORY_MESSAGES = 20;
 
 export const AIChatSidebar = ({
   disabled,
+  isOpen,
   onBoardUpdate,
+  onClose,
   onPendingChange,
 }: AIChatSidebarProps) => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -26,6 +30,13 @@ export const AIChatSidebar = ({
   const [pendingQuestion, setPendingQuestion] = useState<string | null>(null);
   const [isPending, setIsPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const messageInputRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      messageInputRef.current?.focus();
+    }
+  }, [isOpen]);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -70,20 +81,39 @@ export const AIChatSidebar = ({
 
   return (
     <aside
+      id="ai-chat-popup"
+      role="dialog"
+      aria-modal="false"
       aria-label="AI board assistant"
       aria-busy={isPending}
-      className="flex min-h-[520px] flex-col rounded-3xl border border-[var(--stroke)] bg-white/90 p-5 shadow-[var(--shadow)]"
+      aria-hidden={!isOpen}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") {
+          onClose();
+        }
+      }}
+      className={`${isOpen ? "flex" : "hidden"} fixed right-4 top-16 z-50 h-[min(620px,85vh)] min-h-[360px] w-[min(380px,calc(100vw-2rem))] flex-col rounded-3xl border border-[var(--stroke)] bg-white p-5 shadow-[var(--shadow)] sm:right-6 sm:top-20`}
     >
-      <header className="border-b border-[var(--stroke)] pb-4">
-        <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[var(--gray-text)]">
-          Board assistant
-        </p>
-        <h2 className="mt-2 font-display text-xl font-semibold text-[var(--navy-dark)]">
-          AI chat
-        </h2>
-        <p className="mt-1 text-sm leading-5 text-[var(--gray-text)]">
-          Ask a question or request a board change.
-        </p>
+      <header className="flex items-start justify-between gap-4 border-b border-[var(--stroke)] pb-4">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[var(--gray-text)]">
+            Board assistant
+          </p>
+          <h2 className="mt-2 font-display text-xl font-semibold text-[var(--navy-dark)]">
+            AI chat
+          </h2>
+          <p className="mt-1 text-sm leading-5 text-[var(--gray-text)]">
+            Ask a question or request a board change.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close chat window"
+          className="rounded-full border border-[var(--stroke)] px-3 py-1.5 text-sm font-semibold text-[var(--navy-dark)] hover:border-[var(--primary-blue)]"
+        >
+          Close
+        </button>
       </header>
 
       <div
@@ -138,6 +168,7 @@ export const AIChatSidebar = ({
           Message
         </label>
         <textarea
+          ref={messageInputRef}
           id="ai-chat-message"
           value={draft}
           onChange={(event) => setDraft(event.target.value)}

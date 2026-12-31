@@ -11,9 +11,9 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
+import { AIChatSidebar } from "@/components/AIChatSidebar";
 import { KanbanColumn } from "@/components/KanbanColumn";
 import { KanbanCardPreview } from "@/components/KanbanCardPreview";
-import { AIChatSidebar } from "@/components/AIChatSidebar";
 import { BoardApiError, fetchBoard, saveBoard } from "@/lib/board-api";
 import { createId, moveCard, type BoardData } from "@/lib/kanban";
 
@@ -24,10 +24,12 @@ export const KanbanBoard = () => {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [isChatPending, setIsChatPending] = useState(false);
+  const [isChatOpen, setIsChatOpen] = useState(false);
   const [activeCardId, setActiveCardId] = useState<string | null>(null);
   const boardRef = useRef<BoardData | null>(null);
   const isSavingRef = useRef(false);
   const isChatPendingRef = useRef(false);
+  const chatTriggerRef = useRef<HTMLButtonElement>(null);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -185,6 +187,11 @@ export const KanbanBoard = () => {
     setSaveError(null);
   };
 
+  const closeAIChat = () => {
+    setIsChatOpen(false);
+    chatTriggerRef.current?.focus();
+  };
+
   if (!board) {
     return (
       <main className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-sm text-[var(--gray-text)]">
@@ -208,9 +215,11 @@ export const KanbanBoard = () => {
   const activeCard = activeCardId ? cardsById[activeCardId] : null;
 
   return (
-    <div className="relative overflow-hidden">
-      <div className="pointer-events-none absolute left-0 top-0 h-[420px] w-[420px] -translate-x-1/3 -translate-y-1/3 rounded-full bg-[radial-gradient(circle,_rgba(32,157,215,0.25)_0%,_rgba(32,157,215,0.05)_55%,_transparent_70%)]" />
-      <div className="pointer-events-none absolute bottom-0 right-0 h-[520px] w-[520px] translate-x-1/4 translate-y-1/4 rounded-full bg-[radial-gradient(circle,_rgba(117,57,145,0.18)_0%,_rgba(117,57,145,0.05)_55%,_transparent_75%)]" />
+    <div className="relative">
+      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="absolute left-0 top-0 h-[420px] w-[420px] -translate-x-1/3 -translate-y-1/3 rounded-full bg-[radial-gradient(circle,_rgba(32,157,215,0.25)_0%,_rgba(32,157,215,0.05)_55%,_transparent_70%)]" />
+        <div className="absolute bottom-0 right-0 h-[520px] w-[520px] translate-x-1/4 translate-y-1/4 rounded-full bg-[radial-gradient(circle,_rgba(117,57,145,0.18)_0%,_rgba(117,57,145,0.05)_55%,_transparent_75%)]" />
+      </div>
 
       <main
         aria-busy={isSaving || isChatPending}
@@ -219,6 +228,11 @@ export const KanbanBoard = () => {
         {isSaving && (
           <p role="status" className="text-sm text-[var(--gray-text)]">
             Saving board changes...
+          </p>
+        )}
+        {isChatPending && (
+          <p role="status" className="text-sm text-[var(--gray-text)]">
+            AI assistant is responding...
           </p>
         )}
         {saveError && (
@@ -240,13 +254,38 @@ export const KanbanBoard = () => {
                 and capture quick notes without getting buried in settings.
               </p>
             </div>
-            <div className="rounded-2xl border border-[var(--stroke)] bg-[var(--surface)] px-5 py-4">
-              <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[var(--gray-text)]">
-                Focus
-              </p>
-              <p className="mt-2 text-lg font-semibold text-[var(--primary-blue)]">
-                One board. Five columns. Zero clutter.
-              </p>
+            <div className="flex items-center gap-4">
+              <div className="rounded-2xl border border-[var(--stroke)] bg-[var(--surface)] px-5 py-4">
+                <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[var(--gray-text)]">
+                  Focus
+                </p>
+                <p className="mt-2 text-lg font-semibold text-[var(--primary-blue)]">
+                  One board. Five columns. Zero clutter.
+                </p>
+              </div>
+              <button
+                ref={chatTriggerRef}
+                type="button"
+                onClick={() => setIsChatOpen((open) => !open)}
+                aria-label={isChatOpen ? "Close AI chat" : "Open AI chat"}
+                aria-expanded={isChatOpen}
+                aria-controls="ai-chat-popup"
+                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--secondary-purple)] font-display text-sm font-bold text-white shadow-[var(--shadow)] transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary-blue)]"
+              >
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  className="h-6 w-6"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <rect x="5" y="7" width="14" height="13" rx="3" />
+                  <path d="M12 3v4M3 12h2m14 0h2M9 12h.01M15 12h.01M9 16h6" />
+                </svg>
+              </button>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-4">
@@ -262,40 +301,40 @@ export const KanbanBoard = () => {
           </div>
         </header>
 
-        <div className="grid items-start gap-6 2xl:grid-cols-[minmax(0,1fr)_360px]">
-          <DndContext
-            sensors={sensors}
-            collisionDetection={closestCorners}
-            onDragStart={handleDragStart}
-            onDragEnd={handleDragEnd}
-          >
-            <section className="grid gap-6 lg:grid-cols-5">
-              {board.columns.map((column) => (
-                <KanbanColumn
-                  key={`${column.id}:${column.title}`}
-                  column={column}
-                  cards={column.cardIds.map((cardId) => board.cards[cardId])}
-                  onRename={handleRenameColumn}
-                  onAddCard={handleAddCard}
-                  onDeleteCard={handleDeleteCard}
-                  disabled={isSaving || isChatPending}
-                />
-              ))}
-            </section>
-            <DragOverlay>
-              {activeCard ? (
-                <div className="w-[260px]">
-                  <KanbanCardPreview card={activeCard} />
-                </div>
-              ) : null}
-            </DragOverlay>
-          </DndContext>
-          <AIChatSidebar
-            disabled={isSaving}
-            onBoardUpdate={handleAIUpdate}
-            onPendingChange={handleChatPendingChange}
-          />
-        </div>
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCorners}
+          onDragStart={handleDragStart}
+          onDragEnd={handleDragEnd}
+        >
+          <section className="grid gap-6 lg:grid-cols-5">
+            {board.columns.map((column) => (
+              <KanbanColumn
+                key={`${column.id}:${column.title}`}
+                column={column}
+                cards={column.cardIds.map((cardId) => board.cards[cardId])}
+                onRename={handleRenameColumn}
+                onAddCard={handleAddCard}
+                onDeleteCard={handleDeleteCard}
+                disabled={isSaving || isChatPending}
+              />
+            ))}
+          </section>
+          <DragOverlay>
+            {activeCard ? (
+              <div className="w-[260px]">
+                <KanbanCardPreview card={activeCard} />
+              </div>
+            ) : null}
+          </DragOverlay>
+        </DndContext>
+        <AIChatSidebar
+          disabled={isSaving}
+          isOpen={isChatOpen}
+          onBoardUpdate={handleAIUpdate}
+          onClose={closeAIChat}
+          onPendingChange={handleChatPendingChange}
+        />
       </main>
     </div>
   );

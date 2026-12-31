@@ -162,6 +162,11 @@ describe("KanbanBoard", () => {
     render(<KanbanBoard />);
 
     await screen.findByTestId("column-col-backlog");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Open AI chat" }));
+    expect(
+      screen.getByRole("dialog", { name: "AI board assistant" })
+    ).toBeVisible();
     await user.type(
       screen.getByLabelText("Message"),
       "Move the roadmap card to In Progress"
@@ -178,6 +183,10 @@ describe("KanbanBoard", () => {
         "card-card-1"
       )
     ).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Close AI chat" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Open AI chat" }));
+    expect(screen.getByText("I moved the roadmap card to In Progress.")).toBeVisible();
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/ai/chat",
       expect.objectContaining({ method: "POST" })

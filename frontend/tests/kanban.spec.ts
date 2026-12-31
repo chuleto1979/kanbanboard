@@ -27,9 +27,16 @@ const moveCardToColumn = async (
 ) => {
   const card = page.getByTestId(`card-${cardId}`);
   const targetColumn = page.getByTestId(`column-${columnId}`);
+  await card.scrollIntoViewIfNeeded();
+  const targetCards = targetColumn.locator('[data-testid^="card-"]');
+  const dropTarget =
+    (await targetCards.count()) > 0
+      ? targetCards.first()
+      : targetColumn.getByText("Drop a card here");
+  await dropTarget.scrollIntoViewIfNeeded();
   const cardBox = await card.boundingBox();
-  const columnBox = await targetColumn.boundingBox();
-  if (!cardBox || !columnBox) {
+  const dropTargetBox = await dropTarget.boundingBox();
+  if (!cardBox || !dropTargetBox) {
     throw new Error("Unable to resolve drag coordinates.");
   }
 
@@ -39,8 +46,8 @@ const moveCardToColumn = async (
   );
   await page.mouse.down();
   await page.mouse.move(
-    columnBox.x + columnBox.width / 2,
-    columnBox.y + 120,
+    dropTargetBox.x + dropTargetBox.width / 2,
+    dropTargetBox.y + dropTargetBox.height / 2,
     { steps: 12 }
   );
   await page.mouse.up();
@@ -99,22 +106,44 @@ test("adds a card to a column", async ({ page }) => {
 
 test("moves a card between columns", async ({ page }) => {
   await signIn(page);
-  const targetColumn = page.getByTestId("column-col-review");
+  const initialBoard = (await page.evaluate(async () => {
+    const response = await fetch("/api/board");
+    if (!response.ok) {
+      throw new Error("Unable to load board for drag test.");
+    }
+    return response.json();
+  })) as TestBoard;
+  const sourceColumn = initialBoard.columns.find(
+    (column) => column.cardIds.length > 1
+  );
+  const cardId = sourceColumn?.cardIds[0];
+  const targetColumn = initialBoard.columns.find(
+    (column) => column.id !== sourceColumn?.id && column.cardIds.length > 0
+  );
+  if (!sourceColumn || !cardId || !targetColumn) {
+    throw new Error("The board needs two populated columns for the drag test.");
+  }
+
+  const target = page.getByTestId(`column-${targetColumn.id}`);
   const response = boardSave(page);
-  await moveCardToColumn(page, "card-1", "col-review");
+  await moveCardToColumn(page, cardId, targetColumn.id);
   await response;
-  await expect(targetColumn.getByTestId("card-card-1")).toBeVisible();
+  await expect(target.getByTestId(`card-${cardId}`)).toBeVisible();
 
   await page.reload();
   await expect(
-    page.getByTestId("column-col-review").getByTestId("card-card-1")
+    page
+      .getByTestId(`column-${targetColumn.id}`)
+      .getByTestId(`card-${cardId}`)
   ).toBeVisible();
 
   const restoreResponse = boardSave(page);
-  await moveCardToColumn(page, "card-1", "col-backlog");
+  await moveCardToColumn(page, cardId, sourceColumn.id);
   await restoreResponse;
   await expect(
-    page.getByTestId("column-col-backlog").getByTestId("card-card-1")
+    page
+      .getByTestId(`column-${sourceColumn.id}`)
+      .getByTestId(`card-${cardId}`)
   ).toBeVisible();
 });
 
@@ -197,9 +226,11 @@ test("sends AI chat and applies its returned board update", async ({ page }) => 
     });
   });
 
-  const chat = page.getByRole("complementary", {
-    name: "AI board assistant",
-  });
+  const chatPanel = page.locator("#ai-chat-popup");
+  await expect(chatPanel).toBeHidden();
+  await page.getByRole("button", { name: "Open AI chat" }).click();
+  const chat = page.getByRole("dialog", { name: "AI board assistant" });
+  await expect(chatPanel).toBeVisible();
   await chat
     .getByLabel("Message")
     .fill("Move the roadmap card to In Progress");
@@ -218,4 +249,11 @@ test("sends AI chat and applies its returned board update", async ({ page }) => 
     question: "Move the roadmap card to In Progress",
     history: [],
   });
+  await chat.getByRole("button", { name: "Close chat window" }).click();
+  await expect(chatPanel).toBeHidden();
+  await expect(page.getByRole("button", { name: "Open AI chat" })).toBeFocused();
+  await page.getByRole("button", { name: "Open AI chat" }).click();
+  await expect(
+    chat.getByText("I moved the roadmap card to In Progress.")
+  ).toBeVisible();
 });

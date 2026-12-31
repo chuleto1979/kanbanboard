@@ -30,7 +30,7 @@ The response contains the model's answer. The request requires the signed-in ses
 
 ## AI chat API
 
-`POST /api/ai/chat` requires the signed-in session cookie. The request includes the current question and prior user/assistant messages; omit `history` when there are no prior messages:
+Click the AI icon at the top right of the board to open the chat popup. Close it with its Close button or Escape; the conversation remains available when reopened. `POST /api/ai/chat` requires the signed-in session cookie. The request includes the current question and prior user/assistant messages; omit `history` when there are no prior messages:
 
 ```json
 {
