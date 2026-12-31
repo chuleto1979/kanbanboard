@@ -1,5 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 
+type TestBoard = {
+  columns: { id: string; title: string; cardIds: string[] }[];
+  cards: Record<string, { id: string; title: string; details: string }>;
+};
+
 const signIn = async (page: Page) => {
   await page.goto("/");
   await page.getByLabel("Username").fill("user");
@@ -154,4 +159,63 @@ test("persists column renames and card creation across reloads", async ({
   await restoredTitle.press("Enter");
   await restoreTitleResponse;
   await expect(restoredTitle).toHaveValue("Backlog");
+});
+
+test("sends AI chat and applies its returned board update", async ({ page }) => {
+  await signIn(page);
+  const board = (await page.evaluate(async () => {
+    const response = await fetch("/api/board");
+    if (!response.ok) {
+      throw new Error("Unable to load board for the AI chat test.");
+    }
+    return response.json();
+  })) as TestBoard;
+  const updatedBoard = JSON.parse(JSON.stringify(board)) as TestBoard;
+  const backlog = updatedBoard.columns.find(
+    (column) => column.id === "col-backlog"
+  );
+  const inProgress = updatedBoard.columns.find(
+    (column) => column.id === "col-progress"
+  );
+  if (!backlog || !inProgress || !updatedBoard.cards["card-1"]) {
+    throw new Error("Expected board data is missing.");
+  }
+  backlog.cardIds = backlog.cardIds.filter((cardId) => cardId !== "card-1");
+  inProgress.cardIds.push("card-1");
+  updatedBoard.cards["card-1"].title = "Roadmap themes prioritized";
+
+  let requestBody: unknown;
+  await page.route("**/api/ai/chat", async (route) => {
+    requestBody = route.request().postDataJSON();
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        reply: "I moved the roadmap card to In Progress.",
+        board_update: updatedBoard,
+      }),
+    });
+  });
+
+  const chat = page.getByRole("complementary", {
+    name: "AI board assistant",
+  });
+  await chat
+    .getByLabel("Message")
+    .fill("Move the roadmap card to In Progress");
+  await chat.getByRole("button", { name: "Send" }).click();
+
+  await expect(
+    chat.getByText("I moved the roadmap card to In Progress.")
+  ).toBeVisible();
+  await expect(
+    page
+      .getByTestId("column-col-progress")
+      .getByTestId("card-card-1")
+      .getByText("Roadmap themes prioritized")
+  ).toBeVisible();
+  expect(requestBody).toEqual({
+    question: "Move the roadmap card to In Progress",
+    history: [],
+  });
 });

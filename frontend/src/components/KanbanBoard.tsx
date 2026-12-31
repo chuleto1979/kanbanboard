@@ -13,6 +13,7 @@ import {
 } from "@dnd-kit/core";
 import { KanbanColumn } from "@/components/KanbanColumn";
 import { KanbanCardPreview } from "@/components/KanbanCardPreview";
+import { AIChatSidebar } from "@/components/AIChatSidebar";
 import { BoardApiError, fetchBoard, saveBoard } from "@/lib/board-api";
 import { createId, moveCard, type BoardData } from "@/lib/kanban";
 
@@ -22,9 +23,11 @@ export const KanbanBoard = () => {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [isChatPending, setIsChatPending] = useState(false);
   const [activeCardId, setActiveCardId] = useState<string | null>(null);
   const boardRef = useRef<BoardData | null>(null);
   const isSavingRef = useRef(false);
+  const isChatPendingRef = useRef(false);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -61,7 +64,7 @@ export const KanbanBoard = () => {
     update: (current: BoardData) => BoardData
   ): Promise<boolean> => {
     const currentBoard = boardRef.current;
-    if (!currentBoard || isSavingRef.current) {
+    if (!currentBoard || isSavingRef.current || isChatPendingRef.current) {
       return false;
     }
 
@@ -97,7 +100,7 @@ export const KanbanBoard = () => {
   const cardsById = useMemo(() => board?.cards ?? {}, [board?.cards]);
 
   const handleDragStart = (event: DragStartEvent) => {
-    if (isSavingRef.current) {
+    if (isSavingRef.current || isChatPendingRef.current) {
       return;
     }
     setActiveCardId(event.active.id as string);
@@ -107,7 +110,12 @@ export const KanbanBoard = () => {
     const { active, over } = event;
     setActiveCardId(null);
 
-    if (isSavingRef.current || !over || active.id === over.id) {
+    if (
+      isSavingRef.current ||
+      isChatPendingRef.current ||
+      !over ||
+      active.id === over.id
+    ) {
       return;
     }
 
@@ -166,6 +174,17 @@ export const KanbanBoard = () => {
       };
     });
 
+  const handleChatPendingChange = (pending: boolean) => {
+    isChatPendingRef.current = pending;
+    setIsChatPending(pending);
+  };
+
+  const handleAIUpdate = (updatedBoard: BoardData) => {
+    boardRef.current = updatedBoard;
+    setBoard(updatedBoard);
+    setSaveError(null);
+  };
+
   if (!board) {
     return (
       <main className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-sm text-[var(--gray-text)]">
@@ -194,7 +213,7 @@ export const KanbanBoard = () => {
       <div className="pointer-events-none absolute bottom-0 right-0 h-[520px] w-[520px] translate-x-1/4 translate-y-1/4 rounded-full bg-[radial-gradient(circle,_rgba(117,57,145,0.18)_0%,_rgba(117,57,145,0.05)_55%,_transparent_75%)]" />
 
       <main
-        aria-busy={isSaving}
+        aria-busy={isSaving || isChatPending}
         className="relative mx-auto flex min-h-screen max-w-[1500px] flex-col gap-10 px-6 pb-16 pt-12"
       >
         {isSaving && (
@@ -243,33 +262,40 @@ export const KanbanBoard = () => {
           </div>
         </header>
 
-        <DndContext
-          sensors={sensors}
-          collisionDetection={closestCorners}
-          onDragStart={handleDragStart}
-          onDragEnd={handleDragEnd}
-        >
-          <section className="grid gap-6 lg:grid-cols-5">
-            {board.columns.map((column) => (
-              <KanbanColumn
-                key={`${column.id}:${column.title}`}
-                column={column}
-                cards={column.cardIds.map((cardId) => board.cards[cardId])}
-                onRename={handleRenameColumn}
-                onAddCard={handleAddCard}
-                onDeleteCard={handleDeleteCard}
-                disabled={isSaving}
-              />
-            ))}
-          </section>
-          <DragOverlay>
-            {activeCard ? (
-              <div className="w-[260px]">
-                <KanbanCardPreview card={activeCard} />
-              </div>
-            ) : null}
-          </DragOverlay>
-        </DndContext>
+        <div className="grid items-start gap-6 2xl:grid-cols-[minmax(0,1fr)_360px]">
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCorners}
+            onDragStart={handleDragStart}
+            onDragEnd={handleDragEnd}
+          >
+            <section className="grid gap-6 lg:grid-cols-5">
+              {board.columns.map((column) => (
+                <KanbanColumn
+                  key={`${column.id}:${column.title}`}
+                  column={column}
+                  cards={column.cardIds.map((cardId) => board.cards[cardId])}
+                  onRename={handleRenameColumn}
+                  onAddCard={handleAddCard}
+                  onDeleteCard={handleDeleteCard}
+                  disabled={isSaving || isChatPending}
+                />
+              ))}
+            </section>
+            <DragOverlay>
+              {activeCard ? (
+                <div className="w-[260px]">
+                  <KanbanCardPreview card={activeCard} />
+                </div>
+              ) : null}
+            </DragOverlay>
+          </DndContext>
+          <AIChatSidebar
+            disabled={isSaving}
+            onBoardUpdate={handleAIUpdate}
+            onPendingChange={handleChatPendingChange}
+          />
+        </div>
       </main>
     </div>
   );

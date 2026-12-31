@@ -137,4 +137,50 @@ describe("KanbanBoard", () => {
     expect(await screen.findByTestId("column-col-backlog")).toBeVisible();
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
+
+  it("applies a board update returned by the AI chat API", async () => {
+    const updatedBoard = copyBoard(initialData);
+    updatedBoard.columns[0].cardIds = updatedBoard.columns[0].cardIds.filter(
+      (cardId) => cardId !== "card-1"
+    );
+    updatedBoard.columns[2].cardIds.push("card-1");
+    updatedBoard.cards["card-1"].title = "Roadmap themes prioritized";
+    const fetchMock = vi.fn().mockImplementation(
+      (url: string) =>
+        Promise.resolve(
+          url === "/api/ai/chat"
+            ? jsonResponse({
+                reply: "I moved the roadmap card to In Progress.",
+                board_update: updatedBoard,
+              })
+            : jsonResponse(initialData)
+        )
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const user = userEvent.setup();
+
+    render(<KanbanBoard />);
+
+    await screen.findByTestId("column-col-backlog");
+    await user.type(
+      screen.getByLabelText("Message"),
+      "Move the roadmap card to In Progress"
+    );
+    await user.click(screen.getByRole("button", { name: "Send" }));
+
+    const progressColumn = screen.getByTestId("column-col-progress");
+    expect(
+      await within(progressColumn).findByText("Roadmap themes prioritized")
+    ).toBeVisible();
+    expect(screen.getByText("I moved the roadmap card to In Progress.")).toBeVisible();
+    expect(
+      within(screen.getByTestId("column-col-backlog")).queryByTestId(
+        "card-card-1"
+      )
+    ).not.toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/ai/chat",
+      expect.objectContaining({ method: "POST" })
+    );
+  });
 });

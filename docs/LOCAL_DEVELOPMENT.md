@@ -50,7 +50,7 @@ Stop only this app's container with the matching `stop-macos.sh`, `stop-linux.sh
 
 ## Tests
 
-From `frontend/`, run the unit tests and lint checks with `npm run test:unit` and `npm run lint`. To run the browser tests against the production container, start the app using the platform script above, then run `npm run test:e2e`. Stop the app with the matching stop script when finished.
+From `frontend/`, run unit tests, coverage, and lint checks with `npm run test:unit`, `npm run test:unit:coverage`, and `npm run lint`. To run browser tests against the production container, start the app using the platform script above, then run `npm run test:e2e`. AI chat tests mock the model response and do not call OpenRouter. Stop the app with the matching stop script when finished.
 
 Backend unit tests can be run from the repository root with:
 
