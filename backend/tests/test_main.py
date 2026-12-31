@@ -1,11 +1,13 @@
 from contextlib import closing
 from pathlib import Path
+from unittest.mock import Mock
 
 import pytest
 from fastapi.testclient import TestClient
 
 from app.database import connect
 from app.main import create_app
+from app.openrouter import OpenRouterConfigurationError, OpenRouterRequestError
 
 
 @pytest.fixture
@@ -92,6 +94,62 @@ def test_board_routes_require_authentication(client: TestClient) -> None:
         "/api/board",
         json={"columns": [], "cards": {}},
     ).status_code == 401
+    assert client.post("/api/ai/smoke-test").status_code == 401
+
+
+def test_ai_smoke_test_returns_answer_from_openrouter(client: TestClient) -> None:
+    client.post(
+        "/api/auth/login",
+        json={"username": "user", "password": "password"},
+    )
+    complete = Mock(return_value="4")
+    client.app.state.openrouter_client.complete = complete
+
+    response = client.post("/api/ai/smoke-test")
+
+    assert response.status_code == 200
+    assert response.json() == {"answer": "4"}
+    complete.assert_called_once_with(
+        [
+            {
+                "role": "user",
+                "content": "What is 2 + 2? Reply with only the number.",
+            }
+        ]
+    )
+
+
+@pytest.mark.parametrize(
+    ("error", "status_code", "detail"),
+    [
+        (
+            OpenRouterConfigurationError("OPENROUTER_API_KEY is not configured"),
+            503,
+            "OPENROUTER_API_KEY is not configured",
+        ),
+        (
+            OpenRouterRequestError("OpenRouter returned HTTP 401"),
+            502,
+            "OpenRouter returned HTTP 401",
+        ),
+    ],
+)
+def test_ai_smoke_test_reports_configuration_and_provider_errors(
+    client: TestClient,
+    error: Exception,
+    status_code: int,
+    detail: str,
+) -> None:
+    client.post(
+        "/api/auth/login",
+        json={"username": "user", "password": "password"},
+    )
+    client.app.state.openrouter_client.complete = Mock(side_effect=error)
+
+    response = client.post("/api/ai/smoke-test")
+
+    assert response.status_code == status_code
+    assert response.json() == {"detail": detail}
 
 
 def test_board_can_be_read_and_updated(client: TestClient) -> None:

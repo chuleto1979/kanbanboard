@@ -12,6 +12,13 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+from app.ai import (
+    AIChatRequest,
+    AIChatResponse,
+    InvalidAIResponseError,
+    build_ai_messages,
+    parse_ai_response,
+)
 from app.database import (
     MVP_USER_ID,
     BoardNotFoundError,
@@ -21,6 +28,11 @@ from app.database import (
     save_board,
 )
 from app.models import BoardData
+from app.openrouter import (
+    OpenRouterClient,
+    OpenRouterConfigurationError,
+    OpenRouterRequestError,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -32,6 +44,10 @@ class LoginRequest(BaseModel):
 
 class AuthStatus(BaseModel):
     authenticated: bool
+
+
+class SmokeTestResponse(BaseModel):
+    answer: str
 
 
 @asynccontextmanager
@@ -46,6 +62,7 @@ def create_app(
 ) -> FastAPI:
     app = FastAPI(title="Project Management API", lifespan=lifespan)
     app.state.sessions = set()
+    app.state.openrouter_client = OpenRouterClient()
     app.state.database_path = database_path or Path(
         os.environ.get(
             "DATABASE_PATH",
@@ -138,6 +155,82 @@ def create_app(
             raise HTTPException(status_code=404, detail="Board not found") from error
         except InvalidBoardError as error:
             raise HTTPException(status_code=422, detail=str(error)) from error
+
+    @app.post(
+        "/api/ai/smoke-test",
+        response_model=SmokeTestResponse,
+        dependencies=[Depends(require_authenticated_user)],
+    )
+    def ai_smoke_test() -> SmokeTestResponse:
+        try:
+            answer = app.state.openrouter_client.complete(
+                [
+                    {
+                        "role": "user",
+                        "content": "What is 2 + 2? Reply with only the number.",
+                    }
+                ]
+            )
+        except OpenRouterConfigurationError as error:
+            raise HTTPException(status_code=503, detail=str(error)) from error
+        except OpenRouterRequestError as error:
+            raise HTTPException(status_code=502, detail=str(error)) from error
+
+        return SmokeTestResponse(answer=answer)
+
+    @app.post(
+        "/api/ai/chat",
+        response_model=AIChatResponse,
+    )
+    def ai_chat(
+        chat_request: AIChatRequest,
+        user_id: Annotated[str, Depends(require_authenticated_user)],
+    ) -> AIChatResponse:
+        try:
+            board = load_board(app.state.database_path, user_id)
+        except BoardNotFoundError as error:
+            raise HTTPException(status_code=404, detail="Board not found") from error
+
+        try:
+            content = app.state.openrouter_client.complete(
+                build_ai_messages(board, chat_request),
+                json_mode=True,
+            )
+        except OpenRouterConfigurationError as error:
+            raise HTTPException(status_code=503, detail=str(error)) from error
+        except OpenRouterRequestError as error:
+            raise HTTPException(status_code=502, detail=str(error)) from error
+
+        try:
+            ai_response = parse_ai_response(content)
+        except InvalidAIResponseError as error:
+            raise HTTPException(
+                status_code=502, detail="AI returned an invalid response"
+            ) from error
+
+        if ai_response.board_update is not None:
+            try:
+                save_board(
+                    app.state.database_path,
+                    user_id,
+                    ai_response.board_update,
+                )
+                updated_board = load_board(app.state.database_path, user_id)
+            except InvalidBoardError as error:
+                raise HTTPException(
+                    status_code=502, detail="AI returned an invalid board update"
+                ) from error
+            except BoardNotFoundError as error:
+                raise HTTPException(
+                    status_code=404, detail="Board not found"
+                ) from error
+
+            return AIChatResponse(
+                reply=ai_response.reply,
+                board_update=updated_board,
+            )
+
+        return ai_response
 
     frontend_dir = static_dir or Path(__file__).parent / "static"
     if frontend_dir.is_dir():

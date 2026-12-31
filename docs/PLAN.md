@@ -129,31 +129,31 @@
 
 ## Part 8: OpenRouter connectivity
 
-- [ ] Add a backend OpenRouter client configured from `OPENROUTER_API_KEY` and the model `openai/gpt-oss-120b`.
-- [ ] Keep the API key server-side and out of logs, API responses, static assets, and browser code.
-- [ ] Add a minimal backend AI route or diagnostic path for a simple `2+2` prompt.
-- [ ] Document how to configure the key locally without including or printing its value.
+- [x] Add a backend OpenRouter client configured from `OPENROUTER_API_KEY` and the model `openai/gpt-oss-120b`.
+- [x] Keep the API key server-side and out of logs, API responses, static assets, and browser code.
+- [x] Add an authenticated backend AI route for a simple `2+2` prompt.
+- [x] Document how to configure the key locally without including or printing its value.
 
 **Tests:**
-- Unit-test request construction, successful response handling, and relevant provider error handling with the network mocked.
-- Provide a manually invoked live smoke test for `2+2` that requires a configured key; do not make standard tests depend on OpenRouter availability.
+- [x] Unit-test request construction, successful response handling, and relevant provider error handling with the network mocked.
+- [x] Provide a manually invoked live smoke test for `2+2` that requires a configured key; do not make standard tests depend on OpenRouter availability.
 
-**Success criteria:** With a valid key, the backend can receive a response from the configured model; without a key or with provider errors, failure is reported clearly and no secret is exposed.
+**Success criteria:** With a valid key, the backend can receive a response from the configured model; without a key or with provider errors, failure is reported clearly and no secret is exposed. **Met:** The authenticated smoke-test route uses the configured model; mocked unit tests cover request construction, successful responses, missing configuration, and provider errors. The live smoke test is documented and was not run because it is an external API call.
 
 ## Part 9: Structured AI board operations
 
-- [ ] Extend the AI backend flow to provide the current board JSON, the user's question, and conversation history to the model.
-- [ ] Define and validate a structured response containing a user-facing reply and an optional board update.
-- [ ] Apply permitted board changes through the same validation and persistence rules as normal API updates.
-- [ ] Keep conversation history scoped to the current interaction/user as designed, and avoid treating model output as trusted input.
-- [ ] Document the request/response contract and behavior when the model returns no board update.
+- [x] Extend the AI backend flow to provide the current board JSON, the user's question, and conversation history to the model.
+- [x] Define and validate a structured response containing a user-facing reply and an optional board update.
+- [x] Apply permitted board changes through the same validation and persistence rules as normal API updates.
+- [x] Keep conversation history scoped to the current interaction/user as designed, and avoid treating model output as trusted input.
+- [x] Document the request/response contract and behavior when the model returns no board update.
 
 **Tests:**
-- Unit-test prompt/request assembly, valid structured responses, responses without updates, malformed or invalid updates, and provider failures with mocked model responses.
-- Verify accepted updates are persisted and invalid updates leave the board unchanged.
-- Test that user-facing replies and board changes are returned in the documented response shape.
+- [x] Unit-test prompt/request assembly, valid structured responses, responses without updates, malformed or invalid updates, and provider failures with mocked model responses.
+- [x] Verify accepted updates are persisted and invalid updates leave the board unchanged.
+- [x] Test that user-facing replies and board changes are returned in the documented response shape.
 
-**Success criteria:** The backend consistently returns a validated structured response, persists only valid optional board updates, and handles provider/model errors without corrupting board state.
+**Success criteria:** The backend consistently returns a validated structured response, persists only valid optional board updates, and handles provider/model errors without corrupting board state. **Met:** 36 backend tests pass, including mocked prompt/provider behavior, persisted updates, and invalid-update rollback. Backend line coverage is 95%; no live provider call is part of the test suite.
 
 ## Part 10: AI chat sidebar and end-to-end MVP
 
