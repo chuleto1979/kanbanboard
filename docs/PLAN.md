@@ -19,6 +19,15 @@
 - Run the smallest relevant test set during each phase, then the full applicable test suites and production build before declaring the MVP complete.
 - Keep documentation concise and consistent with the implemented behavior.
 
+## Decisions in effect
+
+- FastAPI serves the static Next.js export and API from one origin. The frontend uses relative `/api/...` paths and the same-origin session cookie; no CORS or frontend API URL configuration is needed for the Docker app.
+- SQLite at `data/pm.sqlite3` is the persistent source of truth. The schema supports multiple users but enforces one board per user. Each board has five fixed, ordered columns that can be renamed but not added, removed, or reordered.
+- `GET /api/board` returns the signed-in user's board in the frontend's `{ columns, cards }` shape. `PUT /api/board` accepts the full board and returns the canonical persisted board after a transaction. The API validates that every card belongs to exactly one column.
+- The frontend does not show a fallback sample board at runtime. It waits for the initial GET, then sends full-board PUTs for edits and uses the server's response as state. It does not optimistically present edits as saved; controls are disabled while a save is pending.
+- Column renames commit on blur or Enter rather than on each keystroke. Failed saves keep the last persisted board visible; card-entry text is retained for retry. Failed loads show a retry action, and API failures are surfaced to the user.
+- Authentication is the MVP hardcoded credential check with an in-memory `HttpOnly` session cookie; sessions reset when the app process restarts. OpenRouter credentials and calls remain backend-only and are not implemented until Parts 8–10.
+
 ## Part 1: Plan and frontend documentation
 
 - [x] Expand this plan into phases with implementation checklists, tests, and success criteria.
@@ -116,7 +125,7 @@
 - [x] Test frontend loading, editing, and error states with the API boundary controlled in tests.
 - [x] Add an integration/browser test that edits the board, reloads the app, and verifies the changes persisted.
 
-**Success criteria:** Board changes survive reloads via SQLite, the frontend reflects backend state, and API failures are visible and recoverable. **Met:** Docker browser tests verify rename/create/move persistence across reloads; failed-save unit coverage confirms the change is not shown as saved and can be retried.
+**Success criteria:** Board changes survive reloads via SQLite, the frontend reflects backend state, and API failures are visible and recoverable. **Met:** 18 frontend unit tests and 6 Docker browser tests pass. Browser tests verify rename/create/move persistence across reloads; mocked failed-save coverage confirms changes are not shown as saved and can be retried. Frontend line coverage is 85.07% and branch coverage is 80.24%; lint and the production build pass.
 
 ## Part 8: OpenRouter connectivity
 
