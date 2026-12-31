@@ -30,3 +30,7 @@ Both board routes require the `pm_session` cookie issued by `/api/auth/login`.
 - A valid update is written transactionally. Card/column ordering and board data are returned from SQLite after saving.
 
 The approved MVP user is mapped to the seeded user ID `user`. Authentication still uses the in-memory session behavior described in [LOCAL_DEVELOPMENT.md](./LOCAL_DEVELOPMENT.md).
+
+## Frontend integration
+
+The static frontend uses relative `/api/board` requests, so the browser sends the session cookie to FastAPI on the same origin without CORS configuration. The board is displayed only after the initial GET succeeds. Each rename, card creation/removal, or card move is saved with PUT; the frontend applies the returned board only after the save succeeds. While a save is pending, board controls are disabled. Failed loads can be retried, and failed saves leave the last persisted board visible and retain card-entry drafts for retry.

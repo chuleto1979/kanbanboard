@@ -9,6 +9,7 @@ npm run dev
 
 `npm run build` exports the static site to `out/`. For production, the Dockerized FastAPI backend serves that export at `/`.
 The development server runs only the frontend; sign-in requires the FastAPI backend, so use the Docker start script for the complete app.
+The board loads and saves through the same-origin API; successful edits persist in SQLite and remain after a reload.
 
 ## Tests
 

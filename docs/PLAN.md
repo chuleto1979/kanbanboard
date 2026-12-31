@@ -106,17 +106,17 @@
 
 ## Part 7: Connect the frontend to the backend
 
-- [ ] Replace the frontend's in-memory-only board source with the backend API while preserving its existing interactions.
-- [ ] Load the signed-in user's board and persist board edits, including card creation, removal, movement, and column renaming.
-- [ ] Provide clear loading and error feedback for API operations; do not present unsaved changes as persisted.
-- [ ] Configure the static frontend to call the API through the same local origin in the Docker deployment.
+- [x] Replace the frontend's in-memory-only board source with the backend API while preserving its existing interactions.
+- [x] Load the signed-in user's board and persist board edits, including card creation, removal, movement, and column renaming.
+- [x] Provide clear loading and error feedback for API operations; do not present unsaved changes as persisted.
+- [x] Configure the static frontend to call the API through the same local origin in the Docker deployment.
 
 **Tests:**
-- Unit-test API client behavior for successful responses and meaningful error responses.
-- Test frontend loading, editing, and error states with the API boundary controlled in tests.
-- Add an integration/browser test that edits the board, reloads the app, and verifies the changes persisted.
+- [x] Unit-test API client behavior for successful responses and meaningful error responses.
+- [x] Test frontend loading, editing, and error states with the API boundary controlled in tests.
+- [x] Add an integration/browser test that edits the board, reloads the app, and verifies the changes persisted.
 
-**Success criteria:** Board changes survive reloads via SQLite, the frontend reflects backend state, and API failures are visible and recoverable.
+**Success criteria:** Board changes survive reloads via SQLite, the frontend reflects backend state, and API failures are visible and recoverable. **Met:** Docker browser tests verify rename/create/move persistence across reloads; failed-save unit coverage confirms the change is not shown as saved and can be retried.
 
 ## Part 8: OpenRouter connectivity
 

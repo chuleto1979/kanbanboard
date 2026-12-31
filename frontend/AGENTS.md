@@ -2,15 +2,16 @@
 
 ## Current app
 
-The frontend is a Next.js App Router application written in TypeScript with strict type checking. It currently provides a client-side Kanban demo; board state is initialized in the frontend and is not persisted or connected to an API. There is no sign-in or AI chat yet.
+The frontend is a Next.js App Router application written in TypeScript with strict type checking. `AuthGate` checks the FastAPI session and only reveals the board after sign-in. `KanbanBoard` loads the signed-in user's board from the same-origin `/api/board` endpoint and persists changes through `PUT /api/board`. It waits for a successful save before reflecting changes, shows loading and error feedback, and leaves the last saved board intact on failure. AI chat is not implemented yet.
 
-The current board supports five columns, in-place column renaming, drag-and-drop card movement, and adding/removing cards. `src/components/AuthGate.tsx` checks the FastAPI session endpoint and only renders the board after sign-in. The board and cards use the project's accent colors and CSS variables defined in `src/app/globals.css`.
+The board supports five fixed columns, renaming on blur or Enter, drag-and-drop card movement, and adding/removing cards. While a save is in progress, board controls are disabled. The board and cards use the project's accent colors and CSS variables defined in `src/app/globals.css`.
 
 ## Source layout
 
 - `src/app/`: App Router entry page, root layout, and global styles.
 - `src/components/`: Kanban board, columns, cards, drag preview, and new-card form.
-- `src/lib/kanban.ts`: board/card/column types, initial sample board, card movement, and ID creation.
+- `src/lib/kanban.ts`: board/card/column types, test fixture data, card movement, and ID creation.
+- `src/lib/board-api.ts`: same-origin board loading and saving with user-facing API errors.
 - `src/test/`: Vitest setup and test type declarations.
 - `src/**/*.test.ts(x)`: Vitest unit/component tests.
 - `tests/`: Playwright browser tests.
@@ -32,7 +33,8 @@ Vitest uses jsdom and includes tests under `src/`, excluding `tests/`. Playwrigh
 ## Working conventions
 
 - Follow the existing Next.js, React, TypeScript, and Tailwind patterns; keep components focused and preserve strict type safety.
-- Keep board behavior and API boundaries testable. Add focused tests for meaningful user behavior, important edge cases, and failures rather than duplicating assertions to inflate coverage.
+- Keep board behavior and API boundaries testable. Mock the board API in unit tests and verify persisted changes against the Docker app in browser tests.
+- Do not show an edit as saved until the API confirms it; retain drafts when saves fail so users can retry.
 - Use accessible labels and roles when adding interactive UI, and prefer those in tests over implementation-specific selectors.
 - Use the root `AGENTS.md` and `docs/PLAN.md` as the source of product, architecture, and phase-approval requirements.
 - Do not put backend secrets, including `OPENROUTER_API_KEY`, in frontend code or static assets.
